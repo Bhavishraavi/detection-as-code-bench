@@ -1,0 +1,27 @@
+title: Mshta Remote or Scripted Proxy Execution
+id: 9b7c4d10-2e1a-4c71-8f21-100000000006
+status: test
+description: Detects mshta.exe executing remote HTA payloads or inline VBScript/JScript handlers commonly used to bypass application controls.
+author: Bhavish Raavi
+date: 2026-12-11
+references:
+  - https://attack.mitre.org/techniques/T1218/005/
+logsource:
+  category: process_creation
+  product: windows
+detection:
+  selection_img:
+    Image|endswith: '\mshta.exe'
+  selection_proto:
+    CommandLine|contains:
+      - 'http://'
+      - 'https://'
+      - 'javascript:'
+      - 'vbscript:'
+  condition: selection_img and selection_proto
+falsepositives:
+  - Legacy internal enterprise web portals launching HTA applications
+level: high
+tags:
+  - attack.defense_evasion
+  - attack.t1218.005

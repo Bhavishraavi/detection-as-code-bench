@@ -1,0 +1,35 @@
+title: AWS S3 Bucket Exposed Publicly via ACL or Policy
+id: 9b7c4d10-2e1a-4c71-8f21-100000000010
+status: test
+description: Detects S3 bucket ACL or policy updates granting public anonymous access, excluding designated public CDN buckets.
+author: Bhavish Raavi
+date: 2026-12-11
+references:
+  - https://attack.mitre.org/techniques/T1537/
+logsource:
+  product: aws
+  service: cloudtrail
+detection:
+  selection_acl:
+    eventSource: 's3.amazonaws.com'
+    eventName: 'PutBucketAcl'
+    requestParameters.x-amz-acl:
+      - 'public-read'
+      - 'public-read-write'
+  selection_policy:
+    eventSource: 's3.amazonaws.com'
+    eventName: 'PutBucketPolicy'
+    requestParameters.bucketPolicy|contains:
+      - '"Principal":"\*"'
+      - '"Principal": "\*"'
+      - '"AWS":"\*"'
+      - '"AWS": "\*"'
+  filter_public_cdn:
+    requestParameters.bucketName|startswith: 'corp-public-cdn-'
+  condition: (selection_acl or selection_policy) and not filter_public_cdn
+falsepositives:
+  - Intentional static website hosting buckets not following the corp-public-cdn naming prefix
+level: high
+tags:
+  - attack.exfiltration
+  - attack.t1537

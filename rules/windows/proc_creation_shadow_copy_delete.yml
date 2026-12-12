@@ -1,0 +1,36 @@
+title: Volume Shadow Copy Deletion via Native Utilities
+id: 9b7c4d10-2e1a-4c71-8f21-100000000005
+status: test
+description: Detects attempts to delete Volume Shadow Copies using vssadmin, wmic, or PowerShell WMI methods to inhibit system recovery.
+author: Bhavish Raavi
+date: 2026-12-11
+references:
+  - https://attack.mitre.org/techniques/T1490/
+logsource:
+  category: process_creation
+  product: windows
+detection:
+  selection_vssadmin:
+    Image|endswith: '\vssadmin.exe'
+    CommandLine|contains|all:
+      - 'delete'
+      - 'shadows'
+  selection_wmic:
+    Image|endswith: '\wmic.exe'
+    CommandLine|contains|all:
+      - 'shadowcopy'
+      - 'delete'
+  selection_ps:
+    Image|endswith:
+      - '\powershell.exe'
+      - '\pwsh.exe'
+    CommandLine|contains|all:
+      - 'Win32_ShadowCopy'
+      - 'Delete'
+  condition: 1 of selection_*
+falsepositives:
+  - Legitimate disk cleanup or backup rotation scripts run by storage administrators
+level: critical
+tags:
+  - attack.impact
+  - attack.t1490

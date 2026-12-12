@@ -1,0 +1,30 @@
+title: PowerShell AMSI or ETW Tampering in ScriptBlock
+id: 9b7c4d10-2e1a-4c71-8f21-100000000007
+status: test
+description: Detects PowerShell ScriptBlock contents referencing AMSI bypass primitives or ETW patching routines, excluding read-only Defender audit scripts.
+author: Bhavish Raavi
+date: 2026-12-11
+references:
+  - https://attack.mitre.org/techniques/T1562/001/
+logsource:
+  product: windows
+  category: ps_script
+detection:
+  selection_amsi:
+    ScriptBlockText|contains:
+      - 'AmsiUtils'
+      - 'amsiInitFailed'
+      - 'AmsiScanBuffer'
+  selection_etw:
+    ScriptBlockText|contains|all:
+      - 'EtwEventWrite'
+      - 'Marshal'
+  filter_audit:
+    Path|endswith: '\DefenderAudit.ps1'
+  condition: (selection_amsi or selection_etw) and not filter_audit
+falsepositives:
+  - Security red-team simulation scripts or endpoint health verification scripts inspecting AMSI strings
+level: critical
+tags:
+  - attack.defense_evasion
+  - attack.t1562.001

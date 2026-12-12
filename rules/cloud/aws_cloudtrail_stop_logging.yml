@@ -1,0 +1,27 @@
+title: AWS CloudTrail Logging Disabled or Deleted
+id: 9b7c4d10-2e1a-4c71-8f21-100000000009
+status: test
+description: Detects successful or unblocked attempts to stop, delete, or modify AWS CloudTrail audit trails.
+author: Bhavish Raavi
+date: 2026-12-11
+references:
+  - https://attack.mitre.org/techniques/T1562/008/
+logsource:
+  product: aws
+  service: cloudtrail
+detection:
+  selection:
+    eventSource: 'cloudtrail.amazonaws.com'
+    eventName:
+      - 'StopLogging'
+      - 'DeleteTrail'
+      - 'UpdateTrail'
+  filter_denied:
+    errorCode: 'AccessDenied'
+  condition: selection and not filter_denied
+falsepositives:
+  - Planned CloudTrail migration or decommissioning under change control
+level: critical
+tags:
+  - attack.defense_evasion
+  - attack.t1562.008

@@ -1,0 +1,36 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "detection-as-code-bench"
+version = "0.1.0"
+description = "Detection-as-Code CI/CD & Attack Replay Bench for Sigma rules across Windows Sysmon, PowerShell, and AWS CloudTrail telemetry."
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "pysigma>=2.4.0",
+    "pysigma-backend-sqlite>=2.3.0",
+    "pysigma-backend-splunk>=3.1.0",
+    "pysigma-pipeline-sysmon>=3.0.0",
+    "duckdb>=2.0.0",
+    "fastapi>=0.115.0",
+    "uvicorn>=0.30.0",
+    "pyyaml>=6.0.2",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0.0",
+    "httpx>=0.27.0",
+]
+
+[project.scripts]
+dac-bench = "dac_bench.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]

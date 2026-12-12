@@ -1,0 +1,29 @@
+title: AWS IAM AdministratorAccess Policy Attachment
+id: 9b7c4d10-2e1a-4c71-8f21-100000000008
+status: test
+description: Detects attachment of AWS AdministratorAccess managed policy to users, roles, or groups outside the approved Terraform CI deployer role.
+author: Bhavish Raavi
+date: 2026-12-11
+references:
+  - https://attack.mitre.org/techniques/T1098/003/
+logsource:
+  product: aws
+  service: cloudtrail
+detection:
+  selection:
+    eventSource: 'iam.amazonaws.com'
+    eventName:
+      - 'AttachUserPolicy'
+      - 'AttachRolePolicy'
+      - 'AttachGroupPolicy'
+    requestParameters.policyArn|endswith: ':policy/AdministratorAccess'
+  filter_terraform:
+    userIdentity.arn|contains: '/terraform-ci-deployer'
+    userAgent|startswith: 'APN/1.0 HashiCorp'
+  condition: selection and not filter_terraform
+falsepositives:
+  - Break-glass emergency administrative access provisioning
+level: high
+tags:
+  - attack.privilege_escalation
+  - attack.t1098.003

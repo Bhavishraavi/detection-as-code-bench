@@ -1,0 +1,23 @@
+title: LSASS Memory Dump via Comsvcs or ProcDump
+id: 9b7c4d10-2e1a-4c71-8f21-100000000003
+status: test
+description: Detects credential dumping targeting LSASS via rundll32 comsvcs.dll MiniDump or ProcDump command patterns.
+author: Bhavish Raavi
+date: 2026-12-11
+references:
+  - https://attack.mitre.org/techniques/T1003/001/
+logsource:
+  category: process_creation
+  product: windows
+detection:
+  selection_comsvcs:
+    CommandLine|re: '(?i)comsvcs(\.dll)?[,\s]+(MiniDump|#24)'
+  selection_procdump:
+    CommandLine|re: '(?i)procdump(64)?(\.exe)?\s+.*lsass'
+  condition: 1 of selection_*
+falsepositives:
+  - Authorized crash dump collection during incident response triage
+level: critical
+tags:
+  - attack.credential_access
+  - attack.t1003.001

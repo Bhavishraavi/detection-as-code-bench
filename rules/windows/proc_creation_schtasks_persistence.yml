@@ -1,0 +1,36 @@
+title: Suspicious Scheduled Task Creation for Persistence
+id: 9b7c4d10-2e1a-4c71-8f21-100000000004
+status: test
+description: Detects creation of scheduled tasks referencing user-writable paths or script interpreters, excluding standard Windows SYSTEM maintenance tasks.
+author: Bhavish Raavi
+date: 2026-12-11
+references:
+  - https://attack.mitre.org/techniques/T1053/005/
+logsource:
+  category: process_creation
+  product: windows
+detection:
+  selection_img:
+    Image|endswith: '\schtasks.exe'
+  selection_create:
+    CommandLine|contains:
+      - ' /create '
+      - ' -create '
+  selection_payload:
+    CommandLine|contains:
+      - '\Users\'
+      - '\AppData\'
+      - '\ProgramData\'
+      - 'powershell'
+      - 'cmd /c'
+      - 'mshta'
+  filter_system_maintenance:
+    User|startswith: 'NT AUTHORITY\SYSTEM'
+    CommandLine|contains: '\Microsoft\Windows\'
+  condition: selection_img and selection_create and selection_payload and not filter_system_maintenance
+falsepositives:
+  - Third-party software updaters installing scheduled tasks under ProgramData
+level: medium
+tags:
+  - attack.persistence
+  - attack.t1053.005

@@ -1,0 +1,25 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.eggs/
+build/
+dist/
+.venv/
+venv/
+
+# Test & coverage
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Generated reports / local db
+*.duckdb
+*.duckdb.wal
+reports/output/
+
+# Env & OS
+.env
+.DS_Store
+Thumbs.db

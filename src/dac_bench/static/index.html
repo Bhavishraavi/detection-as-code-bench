@@ -1,0 +1,542 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Detection-as-Code CI/CD &amp; Attack Replay Bench</title>
+  <style>
+    :root {
+      --bg: #070c18;
+      --surface: #0f172a;
+      --surface-2: #162033;
+      --border: #24324a;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --green: #10b981;
+      --green-bg: rgba(16, 185, 129, 0.14);
+      --red: #f43f5e;
+      --red-bg: rgba(244, 63, 94, 0.14);
+      --amber: #f59e0b;
+      --amber-bg: rgba(245, 158, 11, 0.14);
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: radial-gradient(circle at top right, #0e1d36 0%, var(--bg) 55%);
+      color: var(--text);
+      font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+      line-height: 1.5;
+    }
+    .container { max-width: 1440px; margin: 0 auto; padding: 24px 28px 48px; }
+    .topbar {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
+      gap: 16px; padding: 20px 24px; background: var(--surface); border: 1px solid var(--border);
+      border-radius: 14px; margin-bottom: 20px;
+    }
+    .brand h1 { margin: 0; font-size: 22px; font-weight: 700; letter-spacing: -0.02em; }
+    .brand p { margin: 4px 0 0; color: var(--muted); font-size: 13.5px; }
+    .controls { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; }
+    .field-group { display: flex; flex-direction: column; gap: 4px; }
+    .field-group label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
+    .field-group input, .field-group select {
+      background: var(--bg); color: var(--text); border: 1px solid var(--border);
+      border-radius: 8px; padding: 7px 10px; font-size: 13px; width: 105px;
+    }
+    button {
+      background: var(--accent); color: #061321; border: none; border-radius: 8px;
+      padding: 8px 14px; font-weight: 600; font-size: 13px; cursor: pointer;
+    }
+    button:hover { filter: brightness(1.08); }
+    button.secondary {
+      background: var(--surface-2); color: var(--text); border: 1px solid var(--border);
+    }
+    .gate-pill {
+      padding: 7px 14px; border-radius: 999px; font-weight: 700; font-size: 12.5px;
+      letter-spacing: 0.04em; border: 1px solid transparent;
+    }
+    .gate-pass { background: var(--green-bg); color: var(--green); border-color: rgba(16,185,129,0.4); }
+    .gate-fail { background: var(--red-bg); color: var(--red); border-color: rgba(244,63,94,0.4); }
+
+    .kpi-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 14px; margin-bottom: 22px;
+    }
+    .kpi {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 16px 18px;
+    }
+    .kpi .label { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; }
+    .kpi .value { font-size: 26px; font-weight: 700; margin-top: 6px; }
+    .kpi .sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
+
+    .panel {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 14px;
+      padding: 20px; margin-bottom: 22px;
+    }
+    .panel-header {
+      display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap;
+      gap: 12px; margin-bottom: 14px;
+    }
+    .panel-header h2 { margin: 0; font-size: 16px; font-weight: 600; }
+
+    .matrix-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(165px, 1fr)); gap: 10px;
+    }
+    .tactic-col {
+      background: var(--bg); border: 1px solid var(--border); border-radius: 10px; padding: 10px;
+    }
+    .tactic-title {
+      font-size: 11.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em;
+      color: var(--accent); margin-bottom: 8px; padding-bottom: 6px; border-bottom: 1px solid var(--border);
+    }
+    .tech-card {
+      background: var(--surface-2); border: 1px solid var(--border); border-radius: 8px;
+      padding: 8px 10px; margin-bottom: 8px; cursor: pointer; transition: border-color 0.15s;
+    }
+    .tech-card:last-child { margin-bottom: 0; }
+    .tech-card:hover { border-color: var(--accent); }
+    .tech-id { font-family: var(--mono); font-size: 12px; font-weight: 700; }
+    .tech-meta { font-size: 11.5px; color: var(--muted); display: flex; justify-content: space-between; margin-top: 3px; }
+
+    .split { display: grid; grid-template-columns: 1.15fr 1fr; gap: 18px; align-items: start; }
+    @media (max-width: 1100px) { .split { grid-template-columns: 1fr; } }
+
+    .filters { display: flex; gap: 10px; flex-wrap: wrap; }
+    .filters input, .filters select {
+      background: var(--bg); color: var(--text); border: 1px solid var(--border);
+      border-radius: 8px; padding: 7px 10px; font-size: 13px;
+    }
+    table { width: 100%; border-collapse: collapse; }
+    th, td { padding: 10px 10px; border-bottom: 1px solid var(--border); text-align: left; font-size: 13px; }
+    th { color: var(--muted); font-size: 11.5px; text-transform: uppercase; letter-spacing: 0.04em; }
+    tbody tr { cursor: pointer; }
+    tbody tr:hover { background: rgba(56, 189, 248, 0.06); }
+    tbody tr.selected { background: rgba(56, 189, 248, 0.12); }
+
+    .badge {
+      display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 600;
+    }
+    .lvl-critical { background: var(--red-bg); color: var(--red); }
+    .lvl-high { background: var(--amber-bg); color: var(--amber); }
+    .lvl-medium { background: rgba(56,189,248,0.14); color: var(--accent); }
+    .lvl-low { background: var(--surface-2); color: var(--muted); }
+    .tag {
+      display: inline-block; background: var(--bg); border: 1px solid var(--border);
+      padding: 2px 7px; border-radius: 6px; font-family: var(--mono); font-size: 11px; margin: 2px 4px 2px 0;
+    }
+    .code-box {
+      position: relative; background: var(--bg); border: 1px solid var(--border); border-radius: 8px;
+      padding: 12px; font-family: var(--mono); font-size: 12px; white-space: pre-wrap; word-break: break-word;
+      color: #cbd5e1; margin-top: 6px;
+    }
+    .copy-btn {
+      position: absolute; top: 8px; right: 8px; padding: 3px 8px; font-size: 11px;
+    }
+    .sample-card {
+      background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px;
+      margin-bottom: 8px; font-size: 12.5px;
+    }
+    .sample-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-weight: 600; }
+    .sample-summary { font-family: var(--mono); font-size: 11.5px; color: var(--muted); margin-top: 4px; word-break: break-all; }
+    textarea {
+      width: 100%; min-height: 290px; background: var(--bg); color: #e2e8f0;
+      border: 1px solid var(--border); border-radius: 10px; padding: 12px; font-family: var(--mono);
+      font-size: 12.5px; resize: vertical;
+    }
+    .error-banner {
+      background: var(--red-bg); border: 1px solid rgba(244, 63, 94, 0.45); color: #fecdd3;
+      padding: 10px 14px; border-radius: 8px; font-size: 13px; margin-top: 10px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="topbar">
+      <div class="brand">
+        <h1>Detection-as-Code CI/CD &amp; Attack Replay Bench</h1>
+        <p>Sigma YAML Validation · DuckDB SQL &amp; Splunk SPL Transpilation · Automated Attack/Benign Replay Gates</p>
+      </div>
+      <div class="controls">
+        <div class="field-group">
+          <label for="minPrecision">Min Precision</label>
+          <input id="minPrecision" type="number" min="0" max="1" step="0.01" value="0.90" />
+        </div>
+        <div class="field-group">
+          <label for="minRecall">Min Recall</label>
+          <input id="minRecall" type="number" min="0" max="1" step="0.01" value="0.90" />
+        </div>
+        <div class="field-group">
+          <label for="maxFpr">Max FPR</label>
+          <input id="maxFpr" type="number" min="0" max="1" step="0.01" value="0.05" />
+        </div>
+        <button id="runReplayBtn">Re-Run Replay</button>
+        <span id="ciGateBadge" class="gate-pill gate-pass">LOADING...</span>
+      </div>
+    </div>
+
+    <div class="kpi-grid" id="kpiGrid"></div>
+
+    <div class="panel">
+      <div class="panel-header">
+        <h2>MITRE ATT&amp;CK Technique Coverage Matrix</h2>
+        <span style="font-size:12.5px;color:var(--muted);">Click any technique to filter matching detection rules</span>
+      </div>
+      <div class="matrix-grid" id="attackMatrix"></div>
+    </div>
+
+    <div class="split">
+      <div class="panel">
+        <div class="panel-header">
+          <h2>Detection Rules &amp; Replay Metrics</h2>
+          <div class="filters">
+            <select id="tableFilter">
+              <option value="all">All Log Tables</option>
+              <option value="sysmon_events">sysmon_events</option>
+              <option value="powershell_events">powershell_events</option>
+              <option value="cloudtrail_events">cloudtrail_events</option>
+            </select>
+            <input id="searchFilter" type="text" placeholder="Filter title or T1059..." />
+            <button id="clearFiltersBtn" class="secondary">Reset</button>
+          </div>
+        </div>
+        <div style="overflow-x:auto;">
+          <table>
+            <thead>
+              <tr>
+                <th>Rule</th>
+                <th>Level</th>
+                <th>Table</th>
+                <th>TP / FP / FN</th>
+                <th>Prec</th>
+                <th>Rec</th>
+                <th>FPR</th>
+                <th>Gate</th>
+              </tr>
+            </thead>
+            <tbody id="rulesTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="panel" id="inspectorPanel">
+        <div class="panel-header">
+          <h2 id="inspectorTitle">Select a rule to inspect</h2>
+          <button id="loadSandboxBtn" class="secondary" style="display:none;">Tune in Live Sandbox</button>
+        </div>
+        <div id="inspectorBody" style="color:var(--muted);font-size:13.5px;">
+          Click any detection row on the left to inspect its transpiled DuckDB SQL, Splunk SPL, and matched/missed telemetry samples.
+        </div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-header">
+        <h2>Live Sigma Rule Sandbox (Compile &amp; Replay)</h2>
+        <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
+          <select id="sandboxTargetRule" style="background:var(--bg);color:var(--text);border:1px solid var(--border);border-radius:8px;padding:7px 10px;font-size:13px;">
+            <option value="">Target expected ID: rule's own UUID</option>
+          </select>
+          <button id="sandboxRunBtn">Compile &amp; Replay YAML</button>
+        </div>
+      </div>
+      <p style="margin:0 0 10px;font-size:13px;color:var(--muted);">
+        Edit any Sigma rule below (for example, comment out a <code>filter_*</code> exclusion in the condition) and run live replay against the telemetry tables to observe TP/FP/FN shifts immediately.
+      </p>
+      <div class="split">
+        <div>
+          <textarea id="sandboxYaml"></textarea>
+          <div id="sandboxError" class="error-banner" style="display:none;"></div>
+        </div>
+        <div id="sandboxResult" style="font-size:13.5px;color:var(--muted);">
+          Run a rule in the sandbox to view live transpiled DuckDB SQL, Splunk SPL, and confusion-matrix scores.
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let compiledRules = [];
+    let currentReport = null;
+    let selectedRuleId = null;
+
+    const pct = (v) => (v * 100).toFixed(1) + "%";
+
+    function escapeHtml(str) {
+      return String(str ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    async function copyText(btn, text) {
+      await navigator.clipboard.writeText(text);
+      const orig = btn.textContent;
+      btn.textContent = "Copied";
+      setTimeout(() => { btn.textContent = orig; }, 1200);
+    }
+
+    function renderKpis(report) {
+      const grid = document.getElementById("kpiGrid");
+      const badge = document.getElementById("ciGateBadge");
+      badge.textContent = report.ci_passed ? "CI GATE: PASS" : "CI GATE: FAIL";
+      badge.className = "gate-pill " + (report.ci_passed ? "gate-pass" : "gate-fail");
+
+      const cards = [
+        { label: "Rules Passing Gate", value: `${report.passed_rules} / ${report.total_rules}`, sub: `${report.failed_rules} failed` },
+        { label: "Telemetry Events", value: report.total_events, sub: "Sysmon · PowerShell · CloudTrail" },
+        { label: "Overall Precision", value: pct(report.overall_precision), sub: `Gate >= ${pct(report.thresholds.min_precision)}` },
+        { label: "Overall Recall", value: pct(report.overall_recall), sub: `Gate >= ${pct(report.thresholds.min_recall)}` },
+        { label: "Overall F1", value: pct(report.overall_f1), sub: "Harmonic mean" },
+        { label: "Overall FPR", value: pct(report.overall_fpr), sub: `Gate <= ${pct(report.thresholds.max_fpr)}` },
+      ];
+      grid.innerHTML = cards.map(c => `
+        <div class="kpi">
+          <div class="label">${escapeHtml(c.label)}</div>
+          <div class="value">${escapeHtml(c.value)}</div>
+          <div class="sub">${escapeHtml(c.sub)}</div>
+        </div>
+      `).join("");
+    }
+
+    function renderAttackMatrix(coverage) {
+      const container = document.getElementById("attackMatrix");
+      const byTactic = {};
+      for (const item of coverage) {
+        if (!byTactic[item.tactic]) byTactic[item.tactic] = [];
+        byTactic[item.tactic].push(item);
+      }
+      container.innerHTML = Object.entries(byTactic).map(([tactic, techs]) => `
+        <div class="tactic-col">
+          <div class="tactic-title">${escapeHtml(tactic)}</div>
+          ${techs.map(t => `
+            <div class="tech-card" onclick="filterByTechnique('${escapeHtml(t.technique_id)}')">
+              <div class="tech-id">${escapeHtml(t.technique_id)}</div>
+              <div class="tech-meta">
+                <span>${t.passed_rules}/${t.rule_count} rules</span>
+                <span style="color:${t.passed_rules === t.rule_count ? 'var(--green)' : 'var(--red)'}">F1 ${pct(t.avg_f1)}</span>
+              </div>
+            </div>
+          `).join("")}
+        </div>
+      `).join("");
+    }
+
+    function filterByTechnique(techId) {
+      document.getElementById("searchFilter").value = techId;
+      renderRulesTable();
+    }
+
+    function renderRulesTable() {
+      if (!currentReport) return;
+      const tableVal = document.getElementById("tableFilter").value;
+      const query = document.getElementById("searchFilter").value.trim().toLowerCase();
+      const tbody = document.getElementById("rulesTableBody");
+
+      const filtered = currentReport.rule_results.filter(r => {
+        if (tableVal !== "all" && r.table_name !== tableVal) return false;
+        if (!query) return true;
+        return (
+          r.title.toLowerCase().includes(query) ||
+          r.attack_techniques.some(t => t.toLowerCase().includes(query)) ||
+          r.attack_tactics.some(t => t.toLowerCase().includes(query))
+        );
+      });
+
+      tbody.innerHTML = filtered.map(r => `
+        <tr class="${r.rule_id === selectedRuleId ? 'selected' : ''}" onclick="selectRule('${escapeHtml(r.rule_id)}')">
+          <td>
+            <div style="font-weight:600;">${escapeHtml(r.title)}</div>
+            <div style="font-size:11.5px;color:var(--muted);">${escapeHtml(r.attack_techniques.join(", "))}</div>
+          </td>
+          <td><span class="badge lvl-${escapeHtml(r.level)}">${escapeHtml(r.level)}</span></td>
+          <td><code>${escapeHtml(r.table_name)}</code></td>
+          <td>${r.tp} / ${r.fp} / ${r.fn}</td>
+          <td>${pct(r.precision)}</td>
+          <td>${pct(r.recall)}</td>
+          <td>${pct(r.fpr)}</td>
+          <td><span class="badge ${r.passed ? 'gate-pass' : 'gate-fail'}">${r.passed ? 'PASS' : 'FAIL'}</span></td>
+        </tr>
+      `).join("");
+    }
+
+    function renderSamples(samples, emptyText) {
+      if (!samples || samples.length === 0) {
+        return `<p style="color:var(--muted);font-size:12.5px;">${escapeHtml(emptyText)}</p>`;
+      }
+      return samples.map(s => {
+        const clsColor = s.classification === "TP" ? "gate-pass" : "gate-fail";
+        return `
+          <div class="sample-card">
+            <div class="sample-head">
+              <span>${escapeHtml(s.event_id)} — ${escapeHtml(s.scenario)}</span>
+              <span class="badge ${clsColor}">${escapeHtml(s.classification)} (${escapeHtml(s.label)})</span>
+            </div>
+            <div class="sample-summary">${escapeHtml(s.summary)}</div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function selectRule(ruleId) {
+      selectedRuleId = ruleId;
+      renderRulesTable();
+      const result = currentReport.rule_results.find(r => r.rule_id === ruleId);
+      const compiled = compiledRules.find(c => c.metadata.id === ruleId);
+      if (!result || !compiled) return;
+
+      document.getElementById("inspectorTitle").textContent = result.title;
+      const sandboxBtn = document.getElementById("loadSandboxBtn");
+      sandboxBtn.style.display = "inline-block";
+      sandboxBtn.onclick = () => {
+        document.getElementById("sandboxYaml").value = compiled.raw_yaml;
+        document.getElementById("sandboxTargetRule").value = compiled.metadata.id;
+        document.getElementById("sandboxYaml").scrollIntoView({ behavior: "smooth" });
+      };
+
+      const body = document.getElementById("inspectorBody");
+      body.innerHTML = `
+        <p style="margin-top:0;color:var(--text);">${escapeHtml(compiled.metadata.description)}</p>
+        <div style="margin-bottom:12px;">
+          ${compiled.metadata.tags.map(t => `<span class="tag">${escapeHtml(t)}</span>`).join("")}
+        </div>
+        <div style="font-size:12.5px;color:var(--muted);margin-bottom:10px;">
+          <strong>Confusion Matrix:</strong> TP=${result.tp}, FP=${result.fp}, TN=${result.tn}, FN=${result.fn}
+          &nbsp;|&nbsp; Precision ${pct(result.precision)} · Recall ${pct(result.recall)} · FPR ${pct(result.fpr)}
+        </div>
+        ${result.failure_reasons.length ? `<div class="error-banner">${escapeHtml(result.failure_reasons.join(" | "))}</div>` : ""}
+
+        <div style="margin-top:14px;">
+          <strong style="font-size:12.5px;color:var(--accent);">Transpiled DuckDB SQL</strong>
+          <div class="code-box"><button class="secondary copy-btn" onclick="copyText(this, ${escapeHtml(JSON.stringify(result.duckdb_sql))})">Copy</button>${escapeHtml(result.duckdb_sql)}</div>
+        </div>
+        <div style="margin-top:12px;">
+          <strong style="font-size:12.5px;color:var(--accent);">Transpiled Splunk SPL</strong>
+          <div class="code-box"><button class="secondary copy-btn" onclick="copyText(this, ${escapeHtml(JSON.stringify(result.splunk_spl))})">Copy</button>${escapeHtml(result.splunk_spl)}</div>
+        </div>
+
+        <div style="margin-top:16px;">
+          <strong style="font-size:12.5px;">Matched Telemetry (${result.matched_samples.length})</strong>
+          <div style="margin-top:6px;">${renderSamples(result.matched_samples, "No events matched.")}</div>
+        </div>
+        ${result.missed_samples.length ? `
+          <div style="margin-top:14px;">
+            <strong style="font-size:12.5px;color:var(--red);">Missed Attack Telemetry (${result.missed_samples.length})</strong>
+            <div style="margin-top:6px;">${renderSamples(result.missed_samples, "")}</div>
+          </div>
+        ` : ""}
+      `;
+    }
+
+    async function loadDashboard() {
+      const minPrecision = parseFloat(document.getElementById("minPrecision").value || "0.9");
+      const minRecall = parseFloat(document.getElementById("minRecall").value || "0.9");
+      const maxFpr = parseFloat(document.getElementById("maxFpr").value || "0.05");
+
+      const [rulesResp, reportResp] = await Promise.all([
+        fetch("/api/rules"),
+        fetch("/api/replay", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ min_precision: minPrecision, min_recall: minRecall, max_fpr: maxFpr }),
+        }),
+      ]);
+
+      compiledRules = await rulesResp.json();
+      currentReport = await reportResp.json();
+
+      const targetSelect = document.getElementById("sandboxTargetRule");
+      targetSelect.innerHTML = `<option value="">Target expected ID: rule's own UUID</option>` +
+        compiledRules.map(c => `<option value="${escapeHtml(c.metadata.id)}">${escapeHtml(c.metadata.title)}</option>`).join("");
+
+      if (!document.getElementById("sandboxYaml").value && compiledRules.length > 0) {
+        document.getElementById("sandboxYaml").value = compiledRules[0].raw_yaml;
+        targetSelect.value = compiledRules[0].metadata.id;
+      }
+
+      renderKpis(currentReport);
+      renderAttackMatrix(currentReport.attack_coverage);
+      renderRulesTable();
+
+      if (!selectedRuleId && currentReport.rule_results.length > 0) {
+        selectRule(currentReport.rule_results[0].rule_id);
+      } else if (selectedRuleId) {
+        selectRule(selectedRuleId);
+      }
+    }
+
+    async function runSandbox() {
+      const yamlContent = document.getElementById("sandboxYaml").value;
+      const expectedRuleId = document.getElementById("sandboxTargetRule").value || null;
+      const errEl = document.getElementById("sandboxError");
+      const resEl = document.getElementById("sandboxResult");
+      errEl.style.display = "none";
+
+      const resp = await fetch("/api/sandbox/test", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          yaml_content: yamlContent,
+          expected_rule_id: expectedRuleId,
+          thresholds: {
+            min_precision: parseFloat(document.getElementById("minPrecision").value || "0.9"),
+            min_recall: parseFloat(document.getElementById("minRecall").value || "0.9"),
+            max_fpr: parseFloat(document.getElementById("maxFpr").value || "0.05"),
+          },
+        }),
+      });
+
+      const data = await resp.json();
+      if (!resp.ok) {
+        errEl.textContent = data.detail || "Validation failed";
+        errEl.style.display = "block";
+        return;
+      }
+
+      const r = data.replay;
+      resEl.innerHTML = `
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+          <strong style="color:var(--text);font-size:15px;">${escapeHtml(r.title)}</strong>
+          <span class="badge ${r.passed ? 'gate-pass' : 'gate-fail'}">${r.passed ? 'PASS' : 'FAIL'}</span>
+        </div>
+        <div style="margin-bottom:10px;color:var(--text);">
+          TP=<strong>${r.tp}</strong> · FP=<strong>${r.fp}</strong> · FN=<strong>${r.fn}</strong> · TN=<strong>${r.tn}</strong>
+          &nbsp;|&nbsp; Prec <strong>${pct(r.precision)}</strong> · Rec <strong>${pct(r.recall)}</strong> · FPR <strong>${pct(r.fpr)}</strong>
+        </div>
+        ${r.failure_reasons.length ? `<div class="error-banner">${escapeHtml(r.failure_reasons.join(" | "))}</div>` : ""}
+        <div style="margin-top:10px;">
+          <strong style="font-size:12px;color:var(--accent);">Generated DuckDB SQL</strong>
+          <div class="code-box">${escapeHtml(r.duckdb_sql)}</div>
+        </div>
+        <div style="margin-top:10px;">
+          <strong style="font-size:12px;color:var(--accent);">Generated Splunk SPL</strong>
+          <div class="code-box">${escapeHtml(r.splunk_spl)}</div>
+        </div>
+        <div style="margin-top:12px;">
+          <strong style="font-size:12px;color:var(--text);">Matched Events (${r.matched_samples.length})</strong>
+          <div style="margin-top:6px;">${renderSamples(r.matched_samples, "No events matched.")}</div>
+        </div>
+        ${r.missed_samples.length ? `
+          <div style="margin-top:12px;">
+            <strong style="font-size:12px;color:var(--red);">Missed Expected Events (${r.missed_samples.length})</strong>
+            <div style="margin-top:6px;">${renderSamples(r.missed_samples, "")}</div>
+          </div>
+        ` : ""}
+      `;
+    }
+
+    document.getElementById("runReplayBtn").addEventListener("click", loadDashboard);
+    document.getElementById("tableFilter").addEventListener("change", renderRulesTable);
+    document.getElementById("searchFilter").addEventListener("input", renderRulesTable);
+    document.getElementById("clearFiltersBtn").addEventListener("click", () => {
+      document.getElementById("tableFilter").value = "all";
+      document.getElementById("searchFilter").value = "";
+      renderRulesTable();
+    });
+    document.getElementById("sandboxRunBtn").addEventListener("click", runSandbox);
+
+    loadDashboard();
+  </script>
+</body>
+</html>

@@ -1,0 +1,33 @@
+title: Certutil Remote Payload Download
+id: 9b7c4d10-2e1a-4c71-8f21-100000000002
+status: test
+description: Detects abuse of certutil.exe with URL cache or verifyctl flags against HTTP/FTP URLs to stage remote payloads.
+author: Bhavish Raavi
+date: 2026-12-11
+references:
+  - https://attack.mitre.org/techniques/T1105/
+logsource:
+  category: process_creation
+  product: windows
+detection:
+  selection_img:
+    - Image|endswith: '\certutil.exe'
+    - OriginalFileName: 'CertUtil.exe'
+  selection_flags:
+    CommandLine|contains:
+      - '-urlcache'
+      - '/urlcache'
+      - '-verifyctl'
+      - '/verifyctl'
+  selection_url:
+    CommandLine|contains:
+      - 'http://'
+      - 'https://'
+      - 'ftp://'
+  condition: selection_img and selection_flags and selection_url
+falsepositives:
+  - Rare manual certificate chain troubleshooting pointing at internal HTTP CRL URLs
+level: high
+tags:
+  - attack.command_and_control
+  - attack.t1105
