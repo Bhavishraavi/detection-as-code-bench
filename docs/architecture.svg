@@ -1,0 +1,97 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="710" viewBox="0 0 1200 710" role="img" aria-label="Detection-as-Code CI/CD and Attack Replay Bench Architecture">
+  <rect x="0" y="0" width="1200" height="710" rx="16" fill="#070b14"/>
+  <rect x="16" y="16" width="1168" height="678" rx="14" fill="#0b1222" stroke="#1e293b" stroke-width="2"/>
+
+  <!-- Header -->
+  <text x="44" y="58" fill="#f8fafc" font-family="Segoe UI, Arial, sans-serif" font-size="26" font-weight="700">Detection-as-Code Bench — Architecture</text>
+  <text x="44" y="84" fill="#94a3b8" font-family="Segoe UI, Arial, sans-serif" font-size="14">Sigma YAML Validation · Custom pySigma DuckDB SQL &amp; Splunk SPL Transpilation · Automated Attack Replay Gates</text>
+
+  <rect x="936" y="36" width="220" height="42" rx="21" fill="#064e3b" stroke="#10b981" stroke-width="1.5"/>
+  <text x="1046" y="62" fill="#34d399" font-family="Segoe UI, Arial, sans-serif" font-size="14" font-weight="700" text-anchor="middle">CI GATE: PASS (10/10 RULES)</text>
+
+  <line x1="44" y1="104" x2="1156" y2="104" stroke="#1e293b" stroke-width="1.5"/>
+
+  <!-- Layer 1: Inputs -->
+  <text x="44" y="128" fill="#38bdf8" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="700" letter-spacing="1">LAYER 1 · RULES &amp; LABELED TELEMETRY CORPUS</text>
+
+  <rect x="44" y="140" width="540" height="106" rx="10" fill="#111b30" stroke="#334155" stroke-width="1.5"/>
+  <text x="64" y="166" fill="#f1f5f9" font-family="Segoe UI, Arial, sans-serif" font-size="15" font-weight="700">10 Sigma YAML Rules (rules/)</text>
+  <text x="64" y="188" fill="#cbd5e1" font-family="Consolas, monospace" font-size="12">6 Sysmon · 1 PowerShell ScriptBlock · 3 AWS CloudTrail</text>
+  <text x="64" y="209" fill="#94a3b8" font-family="Segoe UI, Arial, sans-serif" font-size="12.5">• Enforces UUIDs, severity levels, logsource mappings &amp; ATT&amp;CK tags</text>
+  <text x="64" y="229" fill="#94a3b8" font-family="Segoe UI, Arial, sans-serif" font-size="12.5">• Covers T1059.001, T1105, T1003.001, T1490, T1562, T1098.003, T1537</text>
+
+  <rect x="616" y="140" width="540" height="106" rx="10" fill="#111b30" stroke="#334155" stroke-width="1.5"/>
+  <text x="636" y="166" fill="#f1f5f9" font-family="Segoe UI, Arial, sans-serif" font-size="15" font-weight="700">62 Labeled Telemetry Events (datasets/)</text>
+  <text x="636" y="188" fill="#cbd5e1" font-family="Consolas, monospace" font-size="12">sysmon (40) · powershell (8) · cloudtrail (14)</text>
+  <text x="636" y="209" fill="#94a3b8" font-family="Segoe UI, Arial, sans-serif" font-size="12.5">• Attack variants + near-miss benign baseline exclusions (VS Code, certutil)</text>
+  <text x="636" y="229" fill="#94a3b8" font-family="Segoe UI, Arial, sans-serif" font-size="12.5">• Includes NULL-field EventID 3/11 rows and Terraform/AccessDenied filters</text>
+
+  <!-- Arrows -->
+  <line x1="314" y1="246" x2="217" y2="290" stroke="#38bdf8" stroke-width="2"/>
+  <polygon points="212,296 215,284 225,291" fill="#38bdf8"/>
+  <line x1="314" y1="246" x2="600" y2="290" stroke="#a78bfa" stroke-width="2"/>
+  <polygon points="604,296 594,293 601,283" fill="#a78bfa"/>
+  <line x1="886" y1="246" x2="983" y2="290" stroke="#f59e0b" stroke-width="2"/>
+  <polygon points="987,296 977,292 985,283" fill="#f59e0b"/>
+
+  <!-- Layer 2: Core Engines -->
+  <text x="44" y="284" fill="#38bdf8" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="700" letter-spacing="1">LAYER 2 · TRANSPILATION &amp; REPLAY EVALUATION ENGINE</text>
+
+  <rect x="44" y="298" width="346" height="150" rx="10" fill="#0f172a" stroke="#38bdf8" stroke-width="2"/>
+  <text x="64" y="326" fill="#38bdf8" font-family="Segoe UI, Arial, sans-serif" font-size="16" font-weight="700">1. Custom DuckDBBackend</text>
+  <text x="64" y="352" fill="#e2e8f0" font-family="Segoe UI, Arial, sans-serif" font-size="13">• Subclasses pySigma TextQueryBackend</text>
+  <text x="64" y="376" fill="#e2e8f0" font-family="Segoe UI, Arial, sans-serif" font-size="13">• Null-safe NOT COALESCE(..., FALSE)</text>
+  <text x="64" y="400" fill="#e2e8f0" font-family="Segoe UI, Arial, sans-serif" font-size="13">• ILIKE backslash escape, |cased, regexp_matches</text>
+  <text x="64" y="428" fill="#34d399" font-family="Consolas, monospace" font-size="12.5">Routes logsource -&gt; DuckDB tables</text>
+
+  <rect x="427" y="298" width="346" height="150" rx="10" fill="#0f172a" stroke="#a78bfa" stroke-width="2"/>
+  <text x="447" y="326" fill="#a78bfa" font-family="Segoe UI, Arial, sans-serif" font-size="16" font-weight="700">2. SplunkBackend + Pipeline</text>
+  <text x="447" y="352" fill="#e2e8f0" font-family="Segoe UI, Arial, sans-serif" font-size="13">• Extends sysmon_pipeline() cleanly</text>
+  <text x="447" y="376" fill="#e2e8f0" font-family="Segoe UI, Arial, sans-serif" font-size="13">• Injects EventID=4104 &amp; aws:cloudtrail</text>
+  <text x="447" y="400" fill="#e2e8f0" font-family="Segoe UI, Arial, sans-serif" font-size="13">• Handles regex fallback for literal *</text>
+  <text x="447" y="428" fill="#c4b5fd" font-family="Consolas, monospace" font-size="12.5">Production SPL side-by-side output</text>
+
+  <rect x="810" y="298" width="346" height="150" rx="10" fill="#0f172a" stroke="#f59e0b" stroke-width="2"/>
+  <text x="830" y="326" fill="#fbbf24" font-family="Segoe UI, Arial, sans-serif" font-size="16" font-weight="700">3. DuckDB Replay &amp; CI Gates</text>
+  <text x="830" y="352" fill="#e2e8f0" font-family="Segoe UI, Arial, sans-serif" font-size="13">• Executes compiled SQL in-memory</text>
+  <text x="830" y="376" fill="#e2e8f0" font-family="Segoe UI, Arial, sans-serif" font-size="13">• Scores TP / FP / TN / FN per rule</text>
+  <text x="830" y="400" fill="#e2e8f0" font-family="Segoe UI, Arial, sans-serif" font-size="13">• Fails CI if Prec &lt; 0.90 or FPR &gt; 0.05</text>
+  <text x="830" y="428" fill="#fcd34d" font-family="Consolas, monospace" font-size="12.5">Caught 2 real CloudTrail bugs on run #1</text>
+
+  <!-- Arrows -->
+  <line x1="217" y1="448" x2="217" y2="492" stroke="#475569" stroke-width="2"/>
+  <polygon points="217,498 211,488 223,488" fill="#475569"/>
+  <line x1="600" y1="448" x2="600" y2="492" stroke="#475569" stroke-width="2"/>
+  <polygon points="600,498 594,488 606,488" fill="#475569"/>
+  <line x1="983" y1="448" x2="983" y2="492" stroke="#475569" stroke-width="2"/>
+  <polygon points="983,498 977,488 989,488" fill="#475569"/>
+
+  <!-- Layer 3: Outputs -->
+  <text x="44" y="486" fill="#10b981" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="700" letter-spacing="1">LAYER 3 · BENCHMARKS &amp; OUTPUTS</text>
+
+  <rect x="44" y="500" width="263" height="98" rx="10" fill="#111b30" stroke="#10b981" stroke-width="1.5"/>
+  <text x="62" y="528" fill="#34d399" font-family="Segoe UI, Arial, sans-serif" font-size="22" font-weight="700">100% / 0% FPR</text>
+  <text x="62" y="552" fill="#f1f5f9" font-family="Segoe UI, Arial, sans-serif" font-size="13" font-weight="600">Replay Accuracy</text>
+  <text x="62" y="574" fill="#94a3b8" font-family="Segoe UI, Arial, sans-serif" font-size="12">10/10 rules · 62 events · F1=1.0</text>
+
+  <rect x="327" y="500" width="263" height="98" rx="10" fill="#111b30" stroke="#334155" stroke-width="1.5"/>
+  <text x="345" y="528" fill="#c4b5fd" font-family="Segoe UI, Arial, sans-serif" font-size="22" font-weight="700">ATT&amp;CK Matrix</text>
+  <text x="345" y="552" fill="#f1f5f9" font-family="Segoe UI, Arial, sans-serif" font-size="13" font-weight="600">Coverage Heatmap</text>
+  <text x="345" y="574" fill="#94a3b8" font-family="Segoe UI, Arial, sans-serif" font-size="12">10 techniques across 8 tactics</text>
+
+  <rect x="610" y="500" width="263" height="98" rx="10" fill="#111b30" stroke="#334155" stroke-width="1.5"/>
+  <text x="628" y="528" fill="#fcd34d" font-family="Segoe UI, Arial, sans-serif" font-size="22" font-weight="700">Live YAML Sandbox</text>
+  <text x="628" y="552" fill="#f1f5f9" font-family="Segoe UI, Arial, sans-serif" font-size="13" font-weight="600">Interactive Rule Tuning</text>
+  <text x="628" y="574" fill="#94a3b8" font-family="Segoe UI, Arial, sans-serif" font-size="12">Edit YAML &amp; inspect TP/FP shifts</text>
+
+  <rect x="893" y="500" width="263" height="98" rx="10" fill="#111b30" stroke="#334155" stroke-width="1.5"/>
+  <text x="911" y="528" fill="#38bdf8" font-family="Segoe UI, Arial, sans-serif" font-size="22" font-weight="700">CI Artifacts &amp; Tests</text>
+  <text x="911" y="552" fill="#f1f5f9" font-family="Segoe UI, Arial, sans-serif" font-size="13" font-weight="600">GitHub Actions Verified</text>
+  <text x="911" y="574" fill="#94a3b8" font-family="Segoe UI, Arial, sans-serif" font-size="12">JSON, MD, HTML · 13/13 pytest pass</text>
+
+  <!-- Summary Footer -->
+  <rect x="44" y="616" width="1112" height="58" rx="10" fill="#0f1c2e" stroke="#1e3a5f" stroke-width="1.5"/>
+  <text x="64" y="641" fill="#38bdf8" font-family="Segoe UI, Arial, sans-serif" font-size="13" font-weight="700">SYSTEM PIPELINE:</text>
+  <text x="195" y="641" fill="#e2e8f0" font-family="Segoe UI, Arial, sans-serif" font-size="13">Treats Sigma detections as tested software—validating metadata, transpiling to DuckDB SQL and Splunk SPL,</text>
+  <text x="64" y="661" fill="#cbd5e1" font-family="Segoe UI, Arial, sans-serif" font-size="13">and gating pull requests against labeled attack &amp; benign telemetry before rules ever reach production SIEMs.</text>
+</svg>

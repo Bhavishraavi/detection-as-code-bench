@@ -29,13 +29,7 @@ Static Sigma syntax linting is not enough for production detection engineering�
 
 ## Architecture
 
-```text
-Sigma YAML (rules/) ──► pySigma Compiler & Validator
-                              ├──► DuckDBBackend ──► DuckDB In-Memory Replay (datasets/*.jsonl)
-                              │                              └──► TP/FP/TN/FN + CI Gate + Reports
-                              └──► SplunkBackend ──► Splunk SPL Output
-                                                             └──► FastAPI + Interactive Dashboard
-```
+![Detection-as-Code Bench Architecture](docs/architecture.svg)
 
 ## Quickstart
 
